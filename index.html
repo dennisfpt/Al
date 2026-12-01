@@ -164,7 +164,7 @@
     }
 
     .api-input {
-      width: 245px;
+      width: 230px;
       padding: 8px 64px 8px 12px;
       border: 1px solid var(--border-strong);
       border-radius: 9px;
@@ -205,7 +205,8 @@
       color: var(--text);
     }
 
-    .model-select {
+    .model-select,
+    .mini-select {
       padding: 8px 10px;
       border: 1px solid var(--border-strong);
       border-radius: 9px;
@@ -272,7 +273,7 @@
         padding: 16px;
       }
       .api-input {
-        width: 210px;
+        width: 200px;
       }
     }
 
@@ -320,6 +321,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+      align-items: center;
     }
 
     .btn {
@@ -435,23 +437,23 @@
       font-size: 13.5px;
     }
 
-    .rubric-row {
+    .options-row {
       margin-top: 16px;
       display: grid;
-      grid-template-columns: 1fr 130px;
+      grid-template-columns: 1fr 150px 120px;
       gap: 12px;
       align-items: start;
     }
 
-    @media (max-width: 560px) {
-      .rubric-row {
+    @media (max-width: 720px) {
+      .options-row {
         grid-template-columns: 1fr;
       }
     }
 
     .score-input {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border: 1px solid var(--border-strong);
       border-radius: 10px;
       font-size: 14px;
@@ -1065,7 +1067,7 @@
             type="password"
             id="apiKeyInput"
             class="api-input"
-            placeholder="Nhập Gemini API Key..."
+            placeholder="Nhập Gemini API Key (AIza...)..."
             autocomplete="off"
           />
           <div class="api-actions-inline">
@@ -1073,9 +1075,13 @@
             <button type="button" id="clearKeyBtn" class="icon-btn" title="Xóa API Key đã lưu">✕</button>
           </div>
         </div>
+        <button type="button" id="testApiBtn" class="btn btn-sm btn-soft" title="Kiểm tra nhanh API Key & Model">
+          ⚡ Test Key
+        </button>
         <select id="modelSelect" class="model-select" title="Chọn model Gemini">
           <option value="gemini-3.8-flash">gemini-3.8-flash (Khuyên dùng)</option>
           <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhanh)</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
           <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
           <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview</option>
         </select>
@@ -1127,12 +1133,12 @@
             placeholder="Dán bài luận, báo cáo học tập hoặc bài viết vào đây... (Các đoạn cách nhau bằng dòng trống hoặc xuống dòng sẽ được tự động tách để phân tích riêng từng đoạn)."
           ></textarea>
 
-          <div class="rubric-row">
+          <div class="options-row">
             <div>
               <div class="field-header">
-                <label for="rubricInput" class="field-label">File đề / Tiêu chí chấm điểm (Rubric)</label>
+                <label for="rubricInput" class="field-label">File đề / Tiêu chí chấm (Rubric)</label>
                 <label for="rubricFileUpload" class="btn btn-sm" style="margin:0;">
-                  📌 Tải file đề (.docx / .pdf)
+                  📌 Tải đề (.docx / .pdf)
                 </label>
                 <input
                   type="file"
@@ -1146,6 +1152,19 @@
                 class="text-editor"
                 placeholder="Tải file đề (.docx / .pdf) hoặc nhập đề bài / các tiêu chí chấm điểm..."
               ></textarea>
+            </div>
+            <div>
+              <label for="maxParagraphsSelect" class="field-label" style="display:block; margin-bottom:6px;">Số đoạn/lần</label>
+              <select id="maxParagraphsSelect" class="mini-select" style="width:100%;" title="Giới hạn số đoạn gửi mỗi lần để tránh lỗi JSON hoặc quá dài">
+                <option value="10">10 đoạn</option>
+                <option value="15" selected>15 đoạn (Mặc định)</option>
+                <option value="20">20 đoạn</option>
+                <option value="30">30 đoạn</option>
+                <option value="all">Tất cả</option>
+              </select>
+              <small style="display:block; margin-top:6px; font-size:11.5px; color:var(--text-muted);">
+                Bài dài nên chọn 15–20 đoạn.
+              </small>
             </div>
             <div>
               <label for="maxScoreInput" class="field-label" style="display:block; margin-bottom:6px;">Thang điểm</label>
@@ -1199,7 +1218,7 @@
           <div class="empty-icon">✦</div>
           <h3>Sẵn sàng phân tích bài viết</h3>
           <p>
-            Nhập Gemini API Key ở thanh trên, tải file đề &amp; file bài làm (hoặc bấm <strong>"Tải bài mẫu"</strong>) rồi nhấn <strong>"Chấm bài &amp; Soi dấu AI"</strong> để xem kết quả chi tiết qua 3 tab.
+            Nhập Gemini API Key ở thanh trên, bấm <strong>"Test Key"</strong> để kiểm tra nhanh, tải file đề &amp; bài làm rồi nhấn <strong>"Chấm bài &amp; Soi dấu AI"</strong>.
           </p>
         </div>
 
@@ -1350,12 +1369,14 @@
         apiKeyInput: document.getElementById("apiKeyInput"),
         toggleKeyVis: document.getElementById("toggleKeyVis"),
         clearKeyBtn: document.getElementById("clearKeyBtn"),
+        testApiBtn: document.getElementById("testApiBtn"),
         envBadge: document.getElementById("envBadge"),
         modelSelect: document.getElementById("modelSelect"),
         presetBtns: document.querySelectorAll(".preset-btn"),
 
         essayInput: document.getElementById("essayInput"),
         rubricInput: document.getElementById("rubricInput"),
+        maxParagraphsSelect: document.getElementById("maxParagraphsSelect"),
         maxScoreInput: document.getElementById("maxScoreInput"),
         inputStats: document.getElementById("inputStats"),
         essayFileUpload: document.getElementById("essayFileUpload"),
@@ -1418,7 +1439,7 @@
         clearTimeout(showToast._timer);
         showToast._timer = setTimeout(() => {
           el.toast.classList.remove("show");
-        }, 2300);
+        }, 2500);
       }
 
       function showError(msg) {
@@ -1450,6 +1471,13 @@
         }
 
         return merged;
+      }
+
+      function getParagraphsForAnalysis(allParagraphs) {
+        const limitVal = el.maxParagraphsSelect.value;
+        if (limitVal === "all") return allParagraphs;
+        const n = Math.max(1, Number(limitVal) || 15);
+        return allParagraphs.slice(0, n);
       }
 
       function countWords(text) {
@@ -1615,6 +1643,43 @@
 
       function getEffectiveApiKey() {
         return el.apiKeyInput.value.trim() || detectEnvApiKey();
+      }
+
+      async function quickTestApiKey({ apiKey, model }) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          model
+        )}:generateContent`;
+
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [{ text: "Trả lời ngắn gọn: OK" }]
+              }
+            ],
+            generationConfig: {
+              maxOutputTokens: 16
+            }
+          })
+        });
+
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) {
+          const msg = payload?.error?.message || `HTTP ${response.status}`;
+          throw new Error(`${msg} (HTTP ${response.status})`);
+        }
+
+        const reply = payload?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (!reply) {
+          throw new Error("Key hợp lệ nhưng model chưa trả về nội dung văn bản.");
+        }
+        return reply;
       }
 
       // ==========================================
@@ -1814,7 +1879,7 @@ BÀI LÀM CẦN PHÂN TÍCH:
 ${numberedParagraphs}
 `.trim();
 
-        const fallbackCandidates = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"].filter(
+        const fallbackCandidates = ["gemini-3.5-flash-lite", "gemini-2.5-flash"].filter(
           (m) => m !== model
         );
 
@@ -2101,6 +2166,32 @@ ${numberedParagraphs}
         showToast("Đã xóa API Key khỏi trình duyệt.");
       });
 
+      el.testApiBtn.addEventListener("click", async () => {
+        hideError();
+        const apiKey = getEffectiveApiKey();
+        const model = el.modelSelect.value;
+
+        if (!apiKey) {
+          showError("Hãy nhập Gemini API Key trước khi bấm Test Key.");
+          el.apiKeyInput.focus();
+          return;
+        }
+
+        el.testApiBtn.disabled = true;
+        const prevText = el.testApiBtn.textContent;
+        el.testApiBtn.textContent = "⏳ Testing...";
+
+        try {
+          const reply = await quickTestApiKey({ apiKey, model });
+          showToast(`Key & model "${model}" hoạt động tốt (${reply})!`);
+        } catch (err) {
+          showError(`Test Key thất bại với model "${model}": ${err?.message || "Lỗi không xác định"}`);
+        } finally {
+          el.testApiBtn.disabled = false;
+          el.testApiBtn.textContent = prevText;
+        }
+      });
+
       el.modelSelect.addEventListener("change", () => {
         localStorage.setItem(MODEL_STORAGE_KEY, el.modelSelect.value);
       });
@@ -2268,13 +2359,14 @@ ${numberedParagraphs}
           return;
         }
 
-        const paragraphs = splitParagraphs(el.essayInput.value);
-        if (!paragraphs.length) {
+        const allParagraphs = splitParagraphs(el.essayInput.value);
+        if (!allParagraphs.length) {
           showError("Vui lòng nhập hoặc tải file bài làm trước khi bấm chấm bài.");
           el.essayInput.focus();
           return;
         }
 
+        const paragraphs = getParagraphsForAnalysis(allParagraphs);
         const rubric =
           el.rubricInput.value.trim() ||
           PRESETS[state.activePreset].rubric;
@@ -2307,7 +2399,11 @@ ${numberedParagraphs}
 
           state.isLoading = false;
           renderAll();
-          showToast("Phân tích hoàn tất!");
+          if (allParagraphs.length > paragraphs.length) {
+            showToast(`Đã phân tích ${paragraphs.length}/${allParagraphs.length} đoạn đầu để đảm bảo ổn định.`);
+          } else {
+            showToast("Phân tích hoàn tất!");
+          }
         } catch (err) {
           state.isLoading = false;
           el.loadingBox.classList.remove("show");
