@@ -1431,10 +1431,25 @@
       }
 
       function splitParagraphs(text) {
-        return String(text || "")
+        const rawLines = String(text || "")
           .split(/\r?\n+/)
-          .map((p) => p.trim())
+          .map((line) => line.replace(/\s+/g, " ").trim())
           .filter(Boolean);
+
+        const merged = [];
+        for (const line of rawLines) {
+          const prev = merged[merged.length - 1];
+          const isShortFragment = line.length < 45 && !/[.!?:;]$/.test(line);
+          const prevEndsSentence = prev && /[.!?:;]$/.test(prev);
+
+          if (prev && (isShortFragment || (!prevEndsSentence && prev.length < 180 && line.length < 120))) {
+            merged[merged.length - 1] = `${prev} ${line}`.trim();
+          } else {
+            merged.push(line);
+          }
+        }
+
+        return merged;
       }
 
       function countWords(text) {
@@ -1691,11 +1706,80 @@
         ]
       };
 
-      async function callGeminiAnalysis({ apiKey, model, paragraphs, rubric, maxScore, presetLabel }) {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      function safeParseJsonObject(rawText) {
+        const cleaned = String(rawText || "")
+          .replace(/^```json\s*/i, "")
+          .replace(/^```\s*/i, "")
+          .replace(/```$/i, "")
+          .trim();
+
+        try {
+          return JSON.parse(cleaned);
+        } catch {
+          const start = cleaned.indexOf("{");
+          const end = cleaned.lastIndexOf("}");
+          if (start !== -1 && end !== -1 && end > start) {
+            const slice = cleaned
+              .slice(start, end + 1)
+              .replace(/,\s*([}\]])/g, "$1");
+            return JSON.parse(slice);
+          }
+          throw new Error("Invalid JSON");
+        }
+      }
+
+      async function requestSingleModel({ apiKey, model, prompt }) {
+        const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(
           model
         )}:generateContent`;
 
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [{ text: prompt }]
+              }
+            ],
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseSchema: RESPONSE_SCHEMA,
+              maxOutputTokens: 8192
+            }
+          })
+        });
+
+        const payload = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          const apiErrMsg = payload?.error?.message || `HTTP ${response.status}`;
+          const err = new Error(apiErrMsg);
+          err.status = response.status;
+          err.isHighDemand = /high demand|overloaded|temporarily unavailable/i.test(apiErrMsg);
+          throw err;
+        }
+
+        const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          const finishReason = payload?.candidates?.[0]?.finishReason;
+          throw new Error(
+            `Gemini không trả về nội dung hợp lệ${finishReason ? ` (Lý do: ${finishReason})` : ""}.`
+          );
+        }
+
+        try {
+          return safeParseJsonObject(rawText);
+        } catch {
+          throw new Error("Không thể phân tích JSON trả về từ Gemini. Vui lòng thử bấm phân tích lại.");
+        }
+      }
+
+      async function callGeminiAnalysis({ apiKey, model, paragraphs, rubric, maxScore, presetLabel }) {
         const numberedParagraphs = paragraphs
           .map((p, idx) => `[Đoạn ${idx + 1}]\n${p}`)
           .join("\n\n");
@@ -1730,62 +1814,44 @@ BÀI LÀM CẦN PHÂN TÍCH:
 ${numberedParagraphs}
 `.trim();
 
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey
-          },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: "user",
-                parts: [{ text: prompt }]
-              }
-            ],
-            generationConfig: {
-              responseMimeType: "application/json",
-              responseSchema: RESPONSE_SCHEMA
-            }
-          })
-        });
-
-        const payload = await response.json().catch(() => null);
-
-        if (!response.ok) {
-          const apiErrMsg = payload?.error?.message || `HTTP ${response.status}`;
-          if (response.status === 400 || response.status === 401 || response.status === 403) {
-            throw new Error(`API Key không hợp lệ hoặc chưa được cấp quyền (${apiErrMsg}).`);
-          }
-          if (response.status === 404) {
-            throw new Error(
-              `Model "${model}" không khả dụng với API Key này. Hãy thử chuyển sang model khác ở thanh đầu trang (ví dụ: gemini-3.5-flash-lite hoặc gemini-2.5-flash-lite).`
-            );
-          }
-          if (response.status === 429) {
-            throw new Error(`Đã vượt giới hạn lượt gọi (Rate limit / Quota). Vui lòng đợi một lát rồi thử lại.`);
-          }
-          throw new Error(`Lỗi từ Gemini API: ${apiErrMsg}`);
-        }
-
-        const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!rawText) {
-          const finishReason = payload?.candidates?.[0]?.finishReason;
-          throw new Error(
-            `Gemini không trả về nội dung hợp lệ${finishReason ? ` (Lý do: ${finishReason})` : ""}.`
-          );
-        }
+        const fallbackCandidates = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"].filter(
+          (m) => m !== model
+        );
 
         let parsed;
         try {
-          const cleaned = rawText
-            .replace(/^```json\s*/i, "")
-            .replace(/^```\s*/i, "")
-            .replace(/```$/i, "")
-            .trim();
-          parsed = JSON.parse(cleaned);
-        } catch {
-          throw new Error("Không thể phân tích JSON trả về từ Gemini. Vui lòng thử bấm phân tích lại.");
+          parsed = await requestSingleModel({ apiKey, model, prompt });
+        } catch (firstErr) {
+          if (firstErr?.status === 400 || firstErr?.status === 401 || firstErr?.status === 403) {
+            throw new Error(`API Key không hợp lệ hoặc chưa được cấp quyền (${firstErr.message}).`);
+          }
+          if (firstErr?.status === 404) {
+            throw new Error(
+              `Model "${model}" không khả dụng với API Key này. Hãy thử chuyển sang model khác ở thanh đầu trang.`
+            );
+          }
+
+          const shouldFallback = firstErr?.isHighDemand || firstErr?.status === 429 || firstErr?.status === 503;
+          if (!shouldFallback || !fallbackCandidates.length) {
+            throw new Error(`Lỗi từ Gemini API: ${firstErr?.message || "Không xác định"}`);
+          }
+
+          let recovered = null;
+          for (const fbModel of fallbackCandidates) {
+            try {
+              recovered = await requestSingleModel({ apiKey, model: fbModel, prompt });
+              if (recovered) break;
+            } catch {
+              // Try next fallback model
+            }
+          }
+
+          if (!recovered) {
+            throw new Error(
+              `Model "${model}" đang quá tải và các model dự phòng cũng chưa phản hồi. Vui lòng đợi ít giây rồi bấm thử lại.`
+            );
+          }
+          parsed = recovered;
         }
 
         return normalizeAnalysis(parsed, paragraphs, maxScore);
@@ -2048,7 +2114,6 @@ ${numberedParagraphs}
 
       el.essayInput.addEventListener("input", updateInputStats);
 
-      // Upload essay file (.docx / .pdf / .txt / .md)
       el.essayFileUpload.addEventListener("change", async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -2067,7 +2132,6 @@ ${numberedParagraphs}
         }
       });
 
-      // Upload rubric/prompt file (.docx / .pdf / .txt / .md)
       el.rubricFileUpload.addEventListener("change", async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
