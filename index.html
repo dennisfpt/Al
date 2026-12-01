@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="gemini-api-key" content="" />
+  <title>AI Grader & Humanizer Studio</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --primary-border: #c7d2fe;
+
+      --low-bg: #ecfdf5;
+      --low-text: #047857;
+      --low-border: #a7f3d0;
+
+      --med-bg: #fffbeb;
+      --med-text: #b45309;
+      --med-border: #fde68a;
+
+      --high-bg: #fef2f2;
+      --high-text: #b91c1c;
+      --high-border: #fecaca;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px -4px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+      --radius-sm: 10px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+    }
+
+    .topbar-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .preset-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+
+    .preset-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 0 8px;
+    }
+
+    .preset-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .preset-btn:hover {
+      background: #fff;
+      color: var(--text);
+    }
+
+    .preset-btn.active {
+      background: #fff;
+      color: var(--primary);
+      border-color: var(--primary-border);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .api-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .api-input {
+      width: 245px;
+      padding: 8px 64px 8px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .api-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    .api-actions-inline {
+      position: absolute;
+      right: 6px;
+      display: flex;
+      gap: 2px;
+    }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .model-select {
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .env-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--low-bg);
+      color: var(--low-text);
+      border: 1px solid var(--low-border);
+      display: none;
+    }
+
+    /* Main Layout */
+    .main {
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 24px 28px;
+      flex: 1;
+    }
+
+    .error-banner {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 18px;
+      font-size: 14px;
+    }
+
+    .error-banner.show {
+      display: flex;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .topbar {
+        padding: 12px 16px;
+      }
+      .main {
+        padding: 16px;
+      }
+      .api-input {
+        width: 210px;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-body {
+      padding: 18px 20px;
+    }
+
+    /* Left Column Controls */
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-muted);
+      border-color: #94a3b8;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--primary);
+    }
+
+    .btn-soft:hover:not(:disabled) {
+      background: #e0e7ff;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      color: #fff;
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.25);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #4338ca, #4f46e5);
+      transform: translateY(-1px);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .stats-pill {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    label.field-label {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0;
+    }
+
+    textarea.text-editor {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 13px 14px;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text);
+      background: #fff;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    textarea.text-editor:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    #essayInput {
+      min-height: 270px;
+    }
+
+    #rubricInput {
+      min-height: 135px;
+      font-size: 13.5px;
+    }
+
+    .rubric-row {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 130px;
+      gap: 12px;
+      align-items: start;
+    }
+
+    @media (max-width: 560px) {
+      .rubric-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .score-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+    }
+
+    .score-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    .submit-area {
+      margin-top: 18px;
+    }
+
+    /* Right Column Tabs */
+    .tabs-bar {
+      display: flex;
+      gap: 6px;
+      padding: 10px 16px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-muted);
+      border-radius: var(--radius) var(--radius) 0 0;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 10px 14px 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #fff;
+      border-radius: 8px 8px 0 0;
+    }
+
+    .tab-badge {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--text-secondary);
+    }
+
+    .tab-btn.active .tab-badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 20px;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Empty & Loading States */
+    .empty-state {
+      text-align: center;
+      padding: 56px 24px;
+      color: var(--text-muted);
+    }
+
+    .empty-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+      font-size: 24px;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 6px;
+      color: var(--text);
+      font-size: 16px;
+    }
+
+    .empty-state p {
+      margin: 0 auto;
+      max-width: 440px;
+      font-size: 13.5px;
+    }
+
+    .loading-box {
+      display: none;
+      text-align: center;
+      padding: 56px 24px;
+    }
+
+    .loading-box.show {
+      display: block;
+    }
+
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 3.5px solid #e2e8f0;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Paragraph Cards (Tab 1) */
+    .risk-summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .risk-counts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .badge-low {
+      background: var(--low-bg);
+      color: var(--low-text);
+      border-color: var(--low-border);
+    }
+
+    .badge-medium {
+      background: var(--med-bg);
+      color: var(--med-text);
+      border-color: var(--med-border);
+    }
+
+    .badge-high {
+      background: var(--high-bg);
+      color: var(--high-text);
+      border-color: var(--high-border);
+    }
+
+    .para-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .para-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .para-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .para-card.selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.08);
+    }
+
+    .para-header {
+      padding: 12px 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fff;
+    }
+
+    .para-header-left {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .para-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .para-index {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .applied-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+    }
+
+    .para-original {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .signal-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    .signal-tag {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .para-chevron {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-top: 3px;
+      transition: transform 0.2s;
+    }
+
+    .para-card.selected .para-chevron {
+      transform: rotate(180deg);
+      color: var(--primary);
+    }
+
+    .para-drawer {
+      display: none;
+      border-top: 1px solid var(--border);
+      background: #fafbff;
+      padding: 15px;
+    }
+
+    .para-card.selected .para-drawer {
+      display: block;
+    }
+
+    .rewrite-box {
+      background: #fff;
+      border: 1px solid var(--primary-border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+    }
+
+    .rewrite-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .rewrite-text {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    .rewrite-notes {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .drawer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    /* Tab 2: Grading & Rubric */
+    .score-hero {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 18px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f8faff, #eef2ff);
+      border: 1px solid var(--primary-border);
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 560px) {
+      .score-hero {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
+
+    .score-ring {
+      width: 94px;
+      height: 94px;
+      border-radius: 50%;
+      background: conic-gradient(var(--primary) calc(var(--pct, 0) * 1%), #e2e8f0 0);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .score-ring-inner {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .score-num {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+
+    .score-max {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .score-summary h4 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+
+    .score-summary p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .section-heading {
+      font-size: 13.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      margin: 18px 0 10px;
+    }
+
+    .criteria-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .criterion-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+      background: #fff;
+    }
+
+    .criterion-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .criterion-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .criterion-score {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .criterion-comment {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .feedback-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 680px) {
+      .feedback-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .feedback-box {
+      border-radius: 10px;
+      padding: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .feedback-box.strengths {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .feedback-box.improvements {
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+
+    .feedback-box h4 {
+      margin: 0 0 8px;
+      font-size: 14px;
+    }
+
+    .feedback-box ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .feedback-box li + li {
+      margin-top: 5px;
+    }
+
+    /* Tab 3: Merged Document */
+    .merge-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .para-toggle-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 12px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+
+    .toggle-chip {
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-secondary);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+
+    .toggle-chip.using-rewrite {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    #mergedEditor {
+      min-height: 360px;
+    }
+
+    .merge-footer {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Footer Disclaimer */
+    .footer-note {
+      border-top: 1px solid var(--border);
+      background: #fff;
+      padding: 12px 24px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">AG</div>
+        <div>
+          <h1 class="brand-title">AI Grader &amp; Humanizer Studio</h1>
+          <p class="brand-sub">Chấm điểm theo Rubric • Soi dấu tích AI từng đoạn • Viết lại tự nhiên</p>
+        </div>
+      </div>
+
+      <!-- Rubric Presets -->
+      <div class="preset-group" role="group" aria-label="Mẫu tiêu chí chấm">
+        <span class="preset-label">Mẫu chấm:</span>
+        <button type="button" class="preset-btn active" data-preset="essay">Bài luận / Nghị luận</button>
+        <button type="button" class="preset-btn" data-preset="report">Báo cáo học tập</button>
+        <button type="button" class="preset-btn" data-preset="content">Bài viết / Content</button>
+      </div>
+
+      <!-- API Key & Model -->
+      <div class="api-controls">
+        <span id="envBadge" class="env-badge" title="Đang dùng khóa từ biến môi trường">ENV Key</span>
+        <div class="input-wrap">
+          <input
+            type="password"
+            id="apiKeyInput"
+            class="api-input"
+            placeholder="Nhập Gemini API Key..."
+            autocomplete="off"
+          />
+          <div class="api-actions-inline">
+            <button type="button" id="toggleKeyVis" class="icon-btn" title="Hiện / Ẩn API Key">👁</button>
+            <button type="button" id="clearKeyBtn" class="icon-btn" title="Xóa API Key đã lưu">✕</button>
+          </div>
+        </div>
+        <select id="modelSelect" class="model-select" title="Chọn model Gemini">
+          <option value="gemini-3.8-flash">gemini-3.8-flash (Khuyên dùng)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhanh)</option>
+          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+          <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="main">
+    <div id="errorBanner" class="error-banner" role="alert">
+      <div>
+        <strong>Không thể xử lý yêu cầu:</strong>
+        <span id="errorMessage"></span>
+      </div>
+      <button type="button" id="closeErrorBtn" class="icon-btn" aria-label="Đóng thông báo">✕</button>
+    </div>
+
+    <div class="workspace">
+      <!-- Left Column: Input & Rubric -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">📝 Bài làm &amp; File đề / Rubric</h2>
+          <span id="inputStats" class="stats-pill">0 từ • 0 đoạn</span>
+        </div>
+
+        <div class="card-body">
+          <div class="toolbar-row">
+            <div class="btn-group">
+              <label for="essayFileUpload" class="btn btn-sm" style="margin:0;">
+                📄 Tải bài làm (.docx / .pdf)
+              </label>
+              <input
+                type="file"
+                id="essayFileUpload"
+                accept=".docx,.pdf,.txt,.md,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain,text/markdown"
+                hidden
+              />
+              <button type="button" id="loadSampleBtn" class="btn btn-sm btn-soft">
+                ✨ Tải bài mẫu (1 chạm)
+              </button>
+            </div>
+            <button type="button" id="clearTextBtn" class="btn btn-sm">Xóa bài</button>
+          </div>
+
+          <label for="essayInput" class="field-label">Nội dung bài làm cần chấm &amp; kiểm tra dấu tích AI</label>
+          <textarea
+            id="essayInput"
+            class="text-editor"
+            placeholder="Dán bài luận, báo cáo học tập hoặc bài viết vào đây... (Các đoạn cách nhau bằng dòng trống hoặc xuống dòng sẽ được tự động tách để phân tích riêng từng đoạn)."
+          ></textarea>
+
+          <div class="rubric-row">
+            <div>
+              <div class="field-header">
+                <label for="rubricInput" class="field-label">File đề / Tiêu chí chấm điểm (Rubric)</label>
+                <label for="rubricFileUpload" class="btn btn-sm" style="margin:0;">
+                  📌 Tải file đề (.docx / .pdf)
+                </label>
+                <input
+                  type="file"
+                  id="rubricFileUpload"
+                  accept=".docx,.pdf,.txt,.md,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain,text/markdown"
+                  hidden
+                />
+              </div>
+              <textarea
+                id="rubricInput"
+                class="text-editor"
+                placeholder="Tải file đề (.docx / .pdf) hoặc nhập đề bài / các tiêu chí chấm điểm..."
+              ></textarea>
+            </div>
+            <div>
+              <label for="maxScoreInput" class="field-label" style="display:block; margin-bottom:6px;">Thang điểm</label>
+              <input
+                type="number"
+                id="maxScoreInput"
+                class="score-input"
+                min="1"
+                max="1000"
+                step="0.5"
+                value="10"
+              />
+            </div>
+          </div>
+
+          <div class="submit-area">
+            <button type="button" id="analyzeBtn" class="btn btn-primary">
+              🔍 Chấm bài &amp; Soi dấu AI
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Analysis Results -->
+      <section class="card">
+        <div class="tabs-bar" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="tab-ai" role="tab">
+            🕵️ Soi dấu tích AI từng đoạn
+            <span id="paraCountBadge" class="tab-badge">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="tab-grade" role="tab">
+            📊 Chấm điểm &amp; Rubric
+            <span id="scoreBadge" class="tab-badge">—</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="tab-merged" role="tab">
+            ✨ Bản đã chỉnh sửa tổng hợp
+          </button>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingBox" class="loading-box">
+          <div class="spinner"></div>
+          <h3 style="margin:0 0 6px; font-size:16px;">Đang chấm bài và rà soát từng đoạn với Gemini...</h3>
+          <p style="margin:0; font-size:13.5px; color:var(--text-muted);">
+            Hệ thống đang đối chiếu Rubric, phát hiện dấu hiệu văn phong máy móc và tạo bản viết lại tự nhiên hơn.
+          </p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-state">
+          <div class="empty-icon">✦</div>
+          <h3>Sẵn sàng phân tích bài viết</h3>
+          <p>
+            Nhập Gemini API Key ở thanh trên, tải file đề &amp; file bài làm (hoặc bấm <strong>"Tải bài mẫu"</strong>) rồi nhấn <strong>"Chấm bài &amp; Soi dấu AI"</strong> để xem kết quả chi tiết qua 3 tab.
+          </p>
+        </div>
+
+        <!-- Tab 1: AI Detection & Humanizer per Paragraph -->
+        <div id="tab-ai" class="tab-panel active" style="display:none;">
+          <div class="risk-summary-bar">
+            <div id="riskCounts" class="risk-counts"></div>
+            <span style="font-size:12px; color:var(--text-muted);">Bấm vào từng đoạn để xem bản sửa gợi ý</span>
+          </div>
+          <div id="paragraphList" class="para-list"></div>
+        </div>
+
+        <!-- Tab 2: Grading & Rubric -->
+        <div id="tab-grade" class="tab-panel" style="display:none;">
+          <div class="score-hero">
+            <div id="scoreRing" class="score-ring" style="--pct: 0;">
+              <div class="score-ring-inner">
+                <span id="overallScoreNum" class="score-num">0</span>
+                <span id="overallMaxNum" class="score-max">/ 10</span>
+              </div>
+            </div>
+            <div class="score-summary">
+              <h4>Nhận xét tổng quan</h4>
+              <p id="summaryFeedbackText"></p>
+            </div>
+          </div>
+
+          <div class="section-heading">Phân tích theo tiêu chí</div>
+          <div id="criteriaList" class="criteria-list"></div>
+
+          <div class="feedback-grid">
+            <div class="feedback-box strengths">
+              <h4>✅ Điểm mạnh</h4>
+              <ul id="strengthsList"></ul>
+            </div>
+            <div class="feedback-box improvements">
+              <h4>🛠️ Điểm cần cải thiện</h4>
+              <ul id="improvementsList"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Assembled Rewritten Text -->
+        <div id="tab-merged" class="tab-panel" style="display:none;">
+          <div class="merge-toolbar">
+            <div class="btn-group">
+              <button type="button" id="applyAllBtn" class="btn btn-sm btn-soft">Áp dụng tất cả bản sửa</button>
+              <button type="button" id="applyRiskyBtn" class="btn btn-sm">Chỉ sửa đoạn Cao &amp; Trung bình</button>
+              <button type="button" id="revertAllBtn" class="btn btn-sm">Khôi phục bản gốc</button>
+            </div>
+            <span id="appliedCountLabel" class="stats-pill">Đang áp dụng: 0/0 đoạn</span>
+          </div>
+
+          <div id="paraToggleStrip" class="para-toggle-strip"></div>
+
+          <label for="mergedEditor" class="field-label">Văn bản hoàn chỉnh sau chỉnh sửa (có thể sửa trực tiếp thêm)</label>
+          <textarea id="mergedEditor" class="text-editor"></textarea>
+
+          <div class="merge-footer">
+            <span id="mergedStats" class="stats-pill">0 từ</span>
+            <div class="btn-group">
+              <button type="button" id="copyMergedBtn" class="btn btn-sm btn-soft">📋 Copy toàn bộ</button>
+              <button type="button" id="downloadTxtBtn" class="btn btn-sm">⬇ Tải .txt</button>
+              <button type="button" id="downloadMdBtn" class="btn btn-sm">⬇ Tải .md</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer-note">
+    Lưu ý: Kết quả chấm gợi ý và nhận diện dấu tích AI chỉ mang tính tham khảo hỗ trợ rà soát biên tập, không phải kết luận tuyệt đối 100%.
+  </footer>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      if (window["pdfjsLib"]) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      }
+
+      // ==========================================
+      // 1. Presets & Sample Content
+      // ==========================================
+      const PRESETS = {
+        essay: {
+          label: "Bài luận / Nghị luận",
+          rubric:
+            "Đề bài: Bàn về vai trò của tư duy phản biện trong kỷ nguyên AI.\n" +
+            "Tiêu chí chấm:\n" +
+            "1. Độ bám đề & logic: Xác định đúng vấn đề, hệ thống luận điểm chặt chẽ, có phản biện đa chiều.\n" +
+            "2. Dẫn chứng & chiều sâu: Dẫn chứng thực tế, cụ thể, có góc nhìn cá nhân thay vì nói chung chung.\n" +
+            "3. Diễn đạt & mạch lạc: Giọng văn tự nhiên, chuyển ý mượt, tránh lặp cấu trúc hoặc sáo ngữ.",
+          sample:
+            "Trong kỷ nguyên số hiện nay, trí tuệ nhân tạo đang phát triển với tốc độ chóng mặt và len lỏi vào mọi ngóc ngách của đời sống xã hội. Điều này mang lại vô số cơ hội vượt bậc nhưng đồng thời cũng đặt ra không ít thách thức đáng kể đối với thế hệ trẻ. Do đó, việc rèn luyện tư duy phản biện đóng một vai trò vô cùng quan trọng và cấp thiết hơn bao giờ hết.\n\n" +
+            "Trước hết, tư duy phản biện giúp con người không bị phụ thuộc mù quáng vào các công cụ tạo sinh tự động. Tuần trước, khi tôi thử hỏi một chatbot về số liệu dân số của chính huyện quê mình, hệ thống trả lời rất trôi chảy nhưng lại sai lệch hẳn mốc năm thống kê. Nếu chỉ sao chép mà không kiểm chứng chéo bằng nguồn chính thống, người viết rất dễ trở thành nạn nhân của sự tự tin giả tạo từ máy móc.\n\n" +
+            "Bên cạnh đó, không thể phủ nhận rằng tư duy phản biện còn mở ra cánh cửa cho sự sáng tạo đột phá và nâng cao năng lực giải quyết vấn đề phức tạp. Nó không chỉ giúp cá nhân đánh giá thông tin một cách khách quan, toàn diện mà còn góp phần xây dựng một cộng đồng tri thức vững mạnh, văn minh và phát triển bền vững trong tương lai.\n\n" +
+            "Tóm lại, công nghệ dù thông minh đến đâu cũng chỉ là công cụ hỗ trợ. Thay vì lo sợ bị thay thế, mỗi người trẻ cần chủ động giữ thái độ hoài nghi lành mạnh, biết đặt câu hỏi ngược lại với đáp án có sẵn để làm chủ tri thức của chính mình."
+        },
+        report: {
+          label: "Báo cáo học tập",
+          rubric:
+            "Yêu cầu: Báo cáo tổng kết dự án / thực hành học tập môn Kỹ năng nghiên cứu.\n" +
+            "Tiêu chí chấm:\n" +
+            "1. Độ bám đề & logic: Bố cục rõ mục tiêu, phương pháp, kết quả và rút kinh nghiệm.\n" +
+            "2. Dẫn chứng & chiều sâu: Có số liệu quan sát cụ thể, phân tích nguyên nhân sai số hoặc khó khăn thực tế.\n" +
+            "3. Diễn đạt & mạch lạc: Ngôn ngữ báo cáo chuẩn mực nhưng tự nhiên, rõ ràng, không viết lan man kiểu văn mẫu.",
+          sample:
+            "Báo cáo này được thực hiện nhằm đánh giá hiệu quả của phương pháp học nhóm kết hợp ghi chú Cornell đối với sinh viên năm nhất trong học kỳ vừa qua. Thông qua việc khảo sát và theo dõi tiến độ học tập, nhóm nghiên cứu hướng tới việc tìm ra các giải pháp tối ưu giúp nâng cao chất lượng tiếp thu kiến thức trên giảng đường.\n\n" +
+            "Trong 4 tuần đầu triển khai tại lớp K68-CNTT, 28/35 bạn duy trì việc chia trang vở thành 3 phần sau mỗi buổi học. Tuy nhiên, đến tuần thứ 5 trùng lịch thi giữa kỳ, tỷ lệ nộp bản tóm tắt cuối tuần giảm xuống còn 16 bạn vì nhiều thành viên cho biết mất khoảng 25 phút để tóm lược lại một tiết học dài.\n\n" +
+            "Nhìn chung, kết quả thu được đã chứng minh tính ưu việt vượt trội của phương pháp học tập chủ động trong việc cải thiện khả năng ghi nhớ dài hạn. Qua đó, nghiên cứu khẳng định rằng việc áp dụng các công cụ hỗ trợ phù hợp sẽ tạo nên bước tiến quan trọng và đóng góp tích cực vào thành tích học tập chung của toàn khóa."
+        },
+        content: {
+          label: "Bài viết / Content",
+          rubric:
+            "Yêu cầu: Bài viết chia sẻ kinh nghiệm thực tế thu hút người đọc (Blog / LinkedIn / Facebook).\n" +
+            "Tiêu chí chấm:\n" +
+            "1. Độ bám đề & logic: Mở đầu giữ chân người đọc, mạch kể có điểm nhấn và thông điệp rõ.\n" +
+            "2. Dẫn chứng & chiều sâu: Có chi tiết đời thật, bài học rút ra từ trải nghiệm cá nhân (E-E-A-T).\n" +
+            "3. Diễn đạt & mạch lạc: Giọng điệu gần gũi, nhịp câu linh hoạt, không sáo rỗng hay hô khẩu hiệu.",
+          sample:
+            "Trong thế giới hiện đại đầy biến động ngày nay, cân bằng giữa công việc và cuộc sống luôn là bài toán nan giải đối với bất kỳ ai đang theo đuổi sự nghiệp. Ai trong chúng ta cũng từng trải qua cảm giác kiệt sức khi phải đối mặt với hàng tá deadline chồng chất mỗi ngày.\n\n" +
+            "Tôi nhận ra điều này vào một tối thứ Sáu cách đây hai tháng, khi vẫn ngồi gõ báo cáo lúc 10 giờ đêm trong quán cà phê đã tắt gần hết đèn. Ly bạc xỉu đá tan hết từ lâu, còn tin nhắn rủ đi ăn của cậu bạn thân thì trôi tuột từ lúc 7 giờ. Khoảnh khắc nhân viên quán nhắc đóng cửa khiến tôi giật mình tự hỏi mình đang chạy đua vì điều gì.\n\n" +
+            "Chính vì vậy, hãy bắt đầu học cách thiết lập ranh giới lành mạnh ngay từ hôm nay để bảo vệ sức khỏe tinh thần quý giá của bản thân. Bởi lẽ, khi biết yêu thương và chăm sóc chính mình đúng cách, bạn mới có thể tỏa sáng rực rỡ và gặt hái được những thành công bền vững nhất trên hành trình phía trước."
+        }
+      };
+
+      // ==========================================
+      // 2. State & DOM References
+      // ==========================================
+      const STORAGE_KEY = "ai_grader_studio_gemini_key";
+      const MODEL_STORAGE_KEY = "ai_grader_studio_model";
+
+      const state = {
+        activePreset: "essay",
+        analysis: null,
+        selectedParagraphIndex: 1,
+        appliedMap: {},
+        isLoading: false
+      };
+
+      const el = {
+        apiKeyInput: document.getElementById("apiKeyInput"),
+        toggleKeyVis: document.getElementById("toggleKeyVis"),
+        clearKeyBtn: document.getElementById("clearKeyBtn"),
+        envBadge: document.getElementById("envBadge"),
+        modelSelect: document.getElementById("modelSelect"),
+        presetBtns: document.querySelectorAll(".preset-btn"),
+
+        essayInput: document.getElementById("essayInput"),
+        rubricInput: document.getElementById("rubricInput"),
+        maxScoreInput: document.getElementById("maxScoreInput"),
+        inputStats: document.getElementById("inputStats"),
+        essayFileUpload: document.getElementById("essayFileUpload"),
+        rubricFileUpload: document.getElementById("rubricFileUpload"),
+        loadSampleBtn: document.getElementById("loadSampleBtn"),
+        clearTextBtn: document.getElementById("clearTextBtn"),
+        analyzeBtn: document.getElementById("analyzeBtn"),
+
+        errorBanner: document.getElementById("errorBanner"),
+        errorMessage: document.getElementById("errorMessage"),
+        closeErrorBtn: document.getElementById("closeErrorBtn"),
+
+        tabBtns: document.querySelectorAll(".tab-btn"),
+        tabPanels: document.querySelectorAll(".tab-panel"),
+        loadingBox: document.getElementById("loadingBox"),
+        emptyState: document.getElementById("emptyState"),
+
+        paraCountBadge: document.getElementById("paraCountBadge"),
+        scoreBadge: document.getElementById("scoreBadge"),
+        riskCounts: document.getElementById("riskCounts"),
+        paragraphList: document.getElementById("paragraphList"),
+
+        scoreRing: document.getElementById("scoreRing"),
+        overallScoreNum: document.getElementById("overallScoreNum"),
+        overallMaxNum: document.getElementById("overallMaxNum"),
+        summaryFeedbackText: document.getElementById("summaryFeedbackText"),
+        criteriaList: document.getElementById("criteriaList"),
+        strengthsList: document.getElementById("strengthsList"),
+        improvementsList: document.getElementById("improvementsList"),
+
+        applyAllBtn: document.getElementById("applyAllBtn"),
+        applyRiskyBtn: document.getElementById("applyRiskyBtn"),
+        revertAllBtn: document.getElementById("revertAllBtn"),
+        appliedCountLabel: document.getElementById("appliedCountLabel"),
+        paraToggleStrip: document.getElementById("paraToggleStrip"),
+        mergedEditor: document.getElementById("mergedEditor"),
+        mergedStats: document.getElementById("mergedStats"),
+        copyMergedBtn: document.getElementById("copyMergedBtn"),
+        downloadTxtBtn: document.getElementById("downloadTxtBtn"),
+        downloadMdBtn: document.getElementById("downloadMdBtn"),
+
+        toast: document.getElementById("toast")
+      };
+
+      // ==========================================
+      // 3. Helpers & Document Readers (.pdf, .docx, .txt, .md)
+      // ==========================================
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add("show");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          el.toast.classList.remove("show");
+        }, 2300);
+      }
+
+      function showError(msg) {
+        el.errorMessage.textContent = msg;
+        el.errorBanner.classList.add("show");
+      }
+
+      function hideError() {
+        el.errorBanner.classList.remove("show");
+      }
+
+      function splitParagraphs(text) {
+        return String(text || "")
+          .split(/\r?\n+/)
+          .map((p) => p.trim())
+          .filter(Boolean);
+      }
+
+      function countWords(text) {
+        const cleaned = String(text || "").trim();
+        if (!cleaned) return 0;
+        return cleaned.split(/\s+/).length;
+      }
+
+      function updateInputStats() {
+        const text = el.essayInput.value;
+        const words = countWords(text);
+        const paras = splitParagraphs(text).length;
+        el.inputStats.textContent = `${words} từ • ${paras} đoạn`;
+      }
+
+      function updateMergedStats() {
+        const words = countWords(el.mergedEditor.value);
+        el.mergedStats.textContent = `${words} từ`;
+      }
+
+      async function extractTextFromPdf(file) {
+        if (!window["pdfjsLib"]) {
+          throw new Error("Thư viện đọc PDF chưa tải xong. Vui lòng kiểm tra kết nối mạng và tải lại trang.");
+        }
+
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const pagesText = [];
+
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          const page = await pdf.getPage(pageNum);
+          const content = await page.getTextContent();
+
+          const linesMap = new Map();
+          for (const item of content.items) {
+            if (!("str" in item) || !item.str.trim()) continue;
+            const y = Math.round(item.transform[5]);
+            if (!linesMap.has(y)) linesMap.set(y, []);
+            linesMap.get(y).push(item.str.trim());
+          }
+
+          const sortedYs = Array.from(linesMap.keys()).sort((a, b) => b - a);
+          const pageLines = sortedYs
+            .map((y) => linesMap.get(y).join(" ").replace(/\s+/g, " ").trim())
+            .filter(Boolean);
+
+          if (pageLines.length) {
+            pagesText.push(pageLines.join("\n"));
+          }
+        }
+
+        return pagesText.join("\n\n").trim();
+      }
+
+      async function extractTextFromDocx(file) {
+        if (!window["mammoth"]) {
+          throw new Error("Thư viện đọc file DOCX chưa tải xong. Vui lòng kiểm tra kết nối mạng và tải lại trang.");
+        }
+
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await mammoth.extractRawText({ arrayBuffer });
+        return String(result?.value || "").trim();
+      }
+
+      async function readDocumentFile(file) {
+        const lowerName = file.name.toLowerCase();
+        const isPdf = lowerName.endsWith(".pdf") || file.type === "application/pdf";
+        const isDocx =
+          lowerName.endsWith(".docx") ||
+          file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+        if (isPdf) {
+          const text = await extractTextFromPdf(file);
+          if (!text) {
+            throw new Error(
+              "Không tìm thấy lớp văn bản trong file PDF này (có thể là file PDF scan/hình ảnh)."
+            );
+          }
+          return text;
+        }
+
+        if (isDocx) {
+          const text = await extractTextFromDocx(file);
+          if (!text) {
+            throw new Error("File DOCX không có nội dung văn bản để đọc.");
+          }
+          return text;
+        }
+
+        return await file.text();
+      }
+
+      function copyToClipboard(text, successMsg = "Đã copy vào clipboard!") {
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(successMsg),
+            () => fallbackCopy(text, successMsg)
+          );
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast(successMsg);
+        } catch {
+          showToast("Không thể copy tự động, hãy bôi đen và Ctrl+C.");
+        }
+        document.body.removeChild(ta);
+      }
+
+      function detectEnvApiKey() {
+        try {
+          if (window.ENV && window.ENV.GEMINI_API_KEY && String(window.ENV.GEMINI_API_KEY).trim()) {
+            return String(window.ENV.GEMINI_API_KEY).trim();
+          }
+          if (window.__ENV__ && window.__ENV__.GEMINI_API_KEY && String(window.__ENV__.GEMINI_API_KEY).trim()) {
+            return String(window.__ENV__.GEMINI_API_KEY).trim();
+          }
+          if (window.GEMINI_API_KEY && String(window.GEMINI_API_KEY).trim()) {
+            return String(window.GEMINI_API_KEY).trim();
+          }
+          if (typeof process !== "undefined" && process.env) {
+            const procKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+            if (procKey && String(procKey).trim()) return String(procKey).trim();
+          }
+          const meta = document.querySelector('meta[name="gemini-api-key"]');
+          if (meta && meta.content && meta.content.trim()) return meta.content.trim();
+        } catch {
+          // Ignore sandbox access errors
+        }
+        return "";
+      }
+
+      function loadSavedApiKey() {
+        const envKey = detectEnvApiKey();
+        const stored =
+          localStorage.getItem(STORAGE_KEY) ||
+          sessionStorage.getItem(STORAGE_KEY) ||
+          "";
+
+        if (stored) {
+          el.apiKeyInput.value = stored;
+        } else if (envKey) {
+          el.apiKeyInput.value = envKey;
+          el.envBadge.style.display = "inline-block";
+        }
+
+        const savedModel = localStorage.getItem(MODEL_STORAGE_KEY);
+        if (savedModel && [...el.modelSelect.options].some((o) => o.value === savedModel)) {
+          el.modelSelect.value = savedModel;
+        }
+      }
+
+      function getEffectiveApiKey() {
+        return el.apiKeyInput.value.trim() || detectEnvApiKey();
+      }
+
+      // ==========================================
+      // 4. Tabs & Presets
+      // ==========================================
+      function switchTab(tabId) {
+        el.tabBtns.forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === tabId);
+        });
+        el.tabPanels.forEach((panel) => {
+          const isActive = panel.id === tabId;
+          panel.classList.toggle("active", isActive);
+          panel.style.display = state.analysis && !state.isLoading && isActive ? "block" : "none";
+        });
+      }
+
+      function applyPreset(key) {
+        if (!PRESETS[key]) return;
+        state.activePreset = key;
+        el.presetBtns.forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.preset === key);
+        });
+        el.rubricInput.value = PRESETS[key].rubric;
+      }
+
+      // ==========================================
+      // 5. Gemini API Integration
+      // ==========================================
+      const RESPONSE_SCHEMA = {
+        type: "OBJECT",
+        properties: {
+          overallScore: { type: "NUMBER" },
+          maxScore: { type: "NUMBER" },
+          summaryFeedback: { type: "STRING" },
+          criteriaScores: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                criterion: { type: "STRING" },
+                score: { type: "NUMBER" },
+                comment: { type: "STRING" }
+              },
+              required: ["criterion", "score", "comment"]
+            }
+          },
+          strengths: {
+            type: "ARRAY",
+            items: { type: "STRING" }
+          },
+          improvements: {
+            type: "ARRAY",
+            items: { type: "STRING" }
+          },
+          paragraphs: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                index: { type: "INTEGER" },
+                originalText: { type: "STRING" },
+                aiRiskLevel: { type: "STRING", enum: ["Low", "Medium", "High"] },
+                aiSignals: {
+                  type: "ARRAY",
+                  items: { type: "STRING" }
+                },
+                suggestedRewrite: { type: "STRING" },
+                rewriteNotes: { type: "STRING" }
+              },
+              required: [
+                "index",
+                "originalText",
+                "aiRiskLevel",
+                "aiSignals",
+                "suggestedRewrite",
+                "rewriteNotes"
+              ]
+            }
+          }
+        },
+        required: [
+          "overallScore",
+          "maxScore",
+          "summaryFeedback",
+          "criteriaScores",
+          "strengths",
+          "improvements",
+          "paragraphs"
+        ]
+      };
+
+      async function callGeminiAnalysis({ apiKey, model, paragraphs, rubric, maxScore, presetLabel }) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          model
+        )}:generateContent`;
+
+        const numberedParagraphs = paragraphs
+          .map((p, idx) => `[Đoạn ${idx + 1}]\n${p}`)
+          .join("\n\n");
+
+        const prompt = `
+Bạn là chuyên gia chấm bài, biên tập viên văn phong tiếng Việt và chuyên gia rà soát dấu tích văn bản do AI tạo (AI Grader & Humanizer).
+
+Nhiệm vụ của bạn gồm 2 phần trên cùng một văn bản đầu vào:
+
+PHẦN 1 — CHẤM ĐIỂM THEO RUBRIC (thang điểm tối đa: ${maxScore}, thể loại: ${presetLabel}):
+Đề bài / Rubric / Yêu cầu chấm:
+${rubric}
+
+Hãy chấm điểm công tâm, sát thực tế và trả về:
+- overallScore (số từ 0 đến ${maxScore})
+- maxScore (đúng bằng ${maxScore})
+- summaryFeedback (nhận xét tổng quan ngắn gọn, sâu sắc bằng tiếng Việt)
+- criteriaScores: đánh giá theo các tiêu chí chính trong Rubric (bao gồm các khía cạnh như "Độ bám đề & logic", "Dẫn chứng & chiều sâu", "Diễn đạt & mạch lạc" hoặc bám sát Rubric người dùng cung cấp). Tổng điểm hoặc trọng số hợp lý theo thang ${maxScore}, mỗi mục có { criterion, score, comment }.
+- strengths: danh sách điểm mạnh cụ thể.
+- improvements: danh sách điểm cần cải thiện cụ thể, khả thi.
+
+PHẦN 2 — SOI DẤU TÍCH AI TỪNG ĐOẠN & ĐỀ XUẤT BẢN SỬA TỰ NHIÊN (HUMANIZER):
+Văn bản đã được tách sẵn thành đúng ${paragraphs.length} đoạn đánh số từ 1 đến ${paragraphs.length}.
+Với MỖI đoạn (giữ đúng thứ tự index từ 1 đến ${paragraphs.length}, không gộp, không bỏ sót):
+- originalText: giữ nguyên nội dung đoạn gốc.
+- aiRiskLevel: đánh giá mức độ nghi ngờ văn phong AI ("Low", "Medium", hoặc "High") dựa trên các dấu hiệu như: mở/kết câu khuôn mẫu ("Trong kỷ nguyên...", "Tóm lại...", "Không thể phủ nhận..."), nhịp câu đều tăm tắp thiếu biến hóa, từ nối sáo rỗng, khẳng định chung chung thiếu dẫn chứng/trải nghiệm thật, cấu trúc song hành máy móc.
+- aiSignals: mảng 2–4 dấu hiệu cụ thể quan sát được trong đoạn đó (nếu Low thì nêu điểm tự nhiên hoặc chi tiết nhỏ cần lưu ý).
+- suggestedRewrite: viết lại đoạn đó sao cho tự nhiên, có nhịp điệu con người, giữ nguyên ý chính của tác giả, bớt sáo ngữ và mượt mà hơn (nếu đoạn đã rất tự nhiên ở mức Low, vẫn có thể tinh chỉnh nhẹ hoặc giữ tinh thần gần gốc và giải thích).
+- rewriteNotes: ghi chú ngắn gọn những điểm đã chỉnh sửa so với bản gốc.
+
+BÀI LÀM CẦN PHÂN TÍCH:
+${numberedParagraphs}
+`.trim();
+
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [{ text: prompt }]
+              }
+            ],
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseSchema: RESPONSE_SCHEMA
+            }
+          })
+        });
+
+        const payload = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          const apiErrMsg = payload?.error?.message || `HTTP ${response.status}`;
+          if (response.status === 400 || response.status === 401 || response.status === 403) {
+            throw new Error(`API Key không hợp lệ hoặc chưa được cấp quyền (${apiErrMsg}).`);
+          }
+          if (response.status === 404) {
+            throw new Error(
+              `Model "${model}" không khả dụng với API Key này. Hãy thử chuyển sang model khác ở thanh đầu trang (ví dụ: gemini-3.5-flash-lite hoặc gemini-2.5-flash-lite).`
+            );
+          }
+          if (response.status === 429) {
+            throw new Error(`Đã vượt giới hạn lượt gọi (Rate limit / Quota). Vui lòng đợi một lát rồi thử lại.`);
+          }
+          throw new Error(`Lỗi từ Gemini API: ${apiErrMsg}`);
+        }
+
+        const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          const finishReason = payload?.candidates?.[0]?.finishReason;
+          throw new Error(
+            `Gemini không trả về nội dung hợp lệ${finishReason ? ` (Lý do: ${finishReason})` : ""}.`
+          );
+        }
+
+        let parsed;
+        try {
+          const cleaned = rawText
+            .replace(/^```json\s*/i, "")
+            .replace(/^```\s*/i, "")
+            .replace(/```$/i, "")
+            .trim();
+          parsed = JSON.parse(cleaned);
+        } catch {
+          throw new Error("Không thể phân tích JSON trả về từ Gemini. Vui lòng thử bấm phân tích lại.");
+        }
+
+        return normalizeAnalysis(parsed, paragraphs, maxScore);
+      }
+
+      function normalizeAnalysis(data, sourceParagraphs, maxScore) {
+        const safeMax = Number(data.maxScore) > 0 ? Number(data.maxScore) : maxScore;
+        const rawScore = Number(data.overallScore);
+        const safeScore = Number.isFinite(rawScore)
+          ? Math.max(0, Math.min(safeMax, Math.round(rawScore * 10) / 10))
+          : 0;
+
+        const returnedParas = Array.isArray(data.paragraphs) ? data.paragraphs : [];
+
+        const normalizedParagraphs = sourceParagraphs.map((orig, i) => {
+          const idx = i + 1;
+          const match =
+            returnedParas.find((p) => Number(p.index) === idx) ||
+            returnedParas[i] ||
+            {};
+
+          const risk = ["Low", "Medium", "High"].includes(match.aiRiskLevel)
+            ? match.aiRiskLevel
+            : "Low";
+
+          return {
+            index: idx,
+            originalText: orig,
+            aiRiskLevel: risk,
+            aiSignals: Array.isArray(match.aiSignals) && match.aiSignals.length
+              ? match.aiSignals
+              : ["Chưa phát hiện dấu hiệu AI rõ rệt."],
+            suggestedRewrite:
+              typeof match.suggestedRewrite === "string" && match.suggestedRewrite.trim()
+                ? match.suggestedRewrite.trim()
+                : orig,
+            rewriteNotes:
+              typeof match.rewriteNotes === "string" && match.rewriteNotes.trim()
+                ? match.rewriteNotes.trim()
+                : "Giữ sát nội dung và ý chính của đoạn gốc."
+          };
+        });
+
+        return {
+          overallScore: safeScore,
+          maxScore: safeMax,
+          summaryFeedback: data.summaryFeedback || "Chưa có nhận xét tổng quan.",
+          criteriaScores: Array.isArray(data.criteriaScores) ? data.criteriaScores : [],
+          strengths: Array.isArray(data.strengths) ? data.strengths : [],
+          improvements: Array.isArray(data.improvements) ? data.improvements : [],
+          paragraphs: normalizedParagraphs
+        };
+      }
+
+      // ==========================================
+      // 6. Rendering Results
+      // ==========================================
+      function riskMeta(level) {
+        if (level === "High") return { label: "Cao", cls: "badge-high" };
+        if (level === "Medium") return { label: "Trung bình", cls: "badge-medium" };
+        return { label: "Thấp", cls: "badge-low" };
+      }
+
+      function renderAll() {
+        const analysis = state.analysis;
+        if (!analysis) return;
+
+        el.emptyState.style.display = "none";
+        el.loadingBox.classList.remove("show");
+
+        const activeTab = document.querySelector(".tab-btn.active")?.dataset.tab || "tab-ai";
+        el.tabPanels.forEach((p) => {
+          p.style.display = p.id === activeTab ? "block" : "none";
+        });
+
+        el.paraCountBadge.textContent = String(analysis.paragraphs.length);
+        el.scoreBadge.textContent = `${analysis.overallScore}/${analysis.maxScore}`;
+
+        renderParagraphTab();
+        renderGradingTab();
+        renderMergedTab();
+      }
+
+      function renderParagraphTab() {
+        const paras = state.analysis.paragraphs;
+        const counts = { Low: 0, Medium: 0, High: 0 };
+        paras.forEach((p) => {
+          counts[p.aiRiskLevel] = (counts[p.aiRiskLevel] || 0) + 1;
+        });
+
+        el.riskCounts.innerHTML = `
+          <span class="badge badge-high">Cao: ${counts.High}</span>
+          <span class="badge badge-medium">Trung bình: ${counts.Medium}</span>
+          <span class="badge badge-low">Thấp: ${counts.Low}</span>
+        `;
+
+        el.paragraphList.innerHTML = paras
+          .map((p) => {
+            const meta = riskMeta(p.aiRiskLevel);
+            const isSelected = state.selectedParagraphIndex === p.index;
+            const isApplied = !!state.appliedMap[p.index];
+            const signalsHtml = p.aiSignals
+              .map((sig) => `<span class="signal-tag">${escapeHtml(sig)}</span>`)
+              .join("");
+
+            return `
+              <article class="para-card ${isSelected ? "selected" : ""}" data-index="${p.index}">
+                <div class="para-header" data-action="toggle-para" data-index="${p.index}">
+                  <div class="para-header-left">
+                    <div class="para-meta">
+                      <span class="para-index">Đoạn ${p.index}</span>
+                      <span class="badge ${meta.cls}">Nghi ngờ AI: ${meta.label}</span>
+                      ${isApplied ? '<span class="applied-pill">✓ Đã chọn vào bản tổng hợp</span>' : ""}
+                    </div>
+                    <p class="para-original">${escapeHtml(p.originalText)}</p>
+                    <div class="signal-tags">${signalsHtml}</div>
+                  </div>
+                  <div class="para-chevron">▼</div>
+                </div>
+
+                <div class="para-drawer">
+                  <div class="rewrite-box">
+                    <div class="rewrite-label">
+                      <span>✨ Bản sửa gợi ý tự nhiên hơn</span>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-soft"
+                        data-action="copy-rewrite"
+                        data-index="${p.index}"
+                      >
+                        📋 Copy bản sửa
+                      </button>
+                    </div>
+                    <p class="rewrite-text">${escapeHtml(p.suggestedRewrite)}</p>
+                  </div>
+
+                  <div class="rewrite-notes">
+                    <strong>Điểm đã sửa:</strong> ${escapeHtml(p.rewriteNotes)}
+                  </div>
+
+                  <div class="drawer-actions">
+                    <button
+                      type="button"
+                      class="btn btn-sm ${isApplied ? "" : "btn-soft"}"
+                      data-action="toggle-apply"
+                      data-index="${p.index}"
+                    >
+                      ${isApplied ? "↩ Hoàn tác về bản gốc" : "✓ Áp dụng vào bản tổng hợp"}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      }
+
+      function renderGradingTab() {
+        const a = state.analysis;
+        const pct = a.maxScore > 0 ? Math.min(100, Math.max(0, (a.overallScore / a.maxScore) * 100)) : 0;
+
+        el.scoreRing.style.setProperty("--pct", pct.toFixed(1));
+        el.overallScoreNum.textContent = String(a.overallScore);
+        el.overallMaxNum.textContent = `/ ${a.maxScore}`;
+        el.summaryFeedbackText.textContent = a.summaryFeedback;
+
+        el.criteriaList.innerHTML = a.criteriaScores.length
+          ? a.criteriaScores
+              .map(
+                (c) => `
+              <div class="criterion-card">
+                <div class="criterion-top">
+                  <span class="criterion-name">${escapeHtml(c.criterion)}</span>
+                  <span class="criterion-score">${escapeHtml(c.score)} điểm</span>
+                </div>
+                <p class="criterion-comment">${escapeHtml(c.comment)}</p>
+              </div>
+            `
+              )
+              .join("")
+          : `<p style="color:var(--text-muted); font-size:13.5px;">Không có chi tiết tiêu chí.</p>`;
+
+        el.strengthsList.innerHTML = a.strengths.length
+          ? a.strengths.map((s) => `<li>${escapeHtml(s)}</li>`).join("")
+          : `<li>Chưa ghi nhận điểm mạnh nổi bật.</li>`;
+
+        el.improvementsList.innerHTML = a.improvements.length
+          ? a.improvements.map((s) => `<li>${escapeHtml(s)}</li>`).join("")
+          : `<li>Chưa có đề xuất cải thiện thêm.</li>`;
+      }
+
+      function renderMergedTab() {
+        const paras = state.analysis.paragraphs;
+        const appliedCount = paras.filter((p) => state.appliedMap[p.index]).length;
+
+        el.appliedCountLabel.textContent = `Đang áp dụng: ${appliedCount}/${paras.length} đoạn`;
+
+        el.paraToggleStrip.innerHTML = paras
+          .map((p) => {
+            const active = !!state.appliedMap[p.index];
+            return `
+              <button
+                type="button"
+                class="toggle-chip ${active ? "using-rewrite" : ""}"
+                data-action="strip-toggle"
+                data-index="${p.index}"
+                title="Bấm để đổi giữa bản gốc và bản sửa gợi ý"
+              >
+                Đoạn ${p.index}: ${active ? "Bản sửa ✓" : "Bản gốc"}
+              </button>
+            `;
+          })
+          .join("");
+
+        const assembled = paras
+          .map((p) => (state.appliedMap[p.index] ? p.suggestedRewrite : p.originalText))
+          .join("\n\n");
+
+        el.mergedEditor.value = assembled;
+        updateMergedStats();
+      }
+
+      // ==========================================
+      // 7. Event Listeners
+      // ==========================================
+      el.apiKeyInput.addEventListener("input", () => {
+        const val = el.apiKeyInput.value.trim();
+        if (val) {
+          localStorage.setItem(STORAGE_KEY, val);
+          sessionStorage.setItem(STORAGE_KEY, val);
+          el.envBadge.style.display = "none";
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+          sessionStorage.removeItem(STORAGE_KEY);
+        }
+      });
+
+      el.toggleKeyVis.addEventListener("click", () => {
+        el.apiKeyInput.type = el.apiKeyInput.type === "password" ? "text" : "password";
+      });
+
+      el.clearKeyBtn.addEventListener("click", () => {
+        el.apiKeyInput.value = "";
+        localStorage.removeItem(STORAGE_KEY);
+        sessionStorage.removeItem(STORAGE_KEY);
+        el.envBadge.style.display = "none";
+        showToast("Đã xóa API Key khỏi trình duyệt.");
+      });
+
+      el.modelSelect.addEventListener("change", () => {
+        localStorage.setItem(MODEL_STORAGE_KEY, el.modelSelect.value);
+      });
+
+      el.presetBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          applyPreset(btn.dataset.preset);
+          showToast(`Đã chọn mẫu tiêu chí: ${PRESETS[btn.dataset.preset].label}`);
+        });
+      });
+
+      el.essayInput.addEventListener("input", updateInputStats);
+
+      // Upload essay file (.docx / .pdf / .txt / .md)
+      el.essayFileUpload.addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        hideError();
+
+        try {
+          showToast(`Đang đọc file bài làm "${file.name}"...`);
+          const content = await readDocumentFile(file);
+          el.essayInput.value = content;
+          updateInputStats();
+          showToast(`Đã tải bài làm từ "${file.name}"`);
+        } catch (err) {
+          showError(err?.message || "Không thể đọc file bài làm. Vui lòng thử file .docx, .pdf, .txt hoặc .md hợp lệ.");
+        } finally {
+          e.target.value = "";
+        }
+      });
+
+      // Upload rubric/prompt file (.docx / .pdf / .txt / .md)
+      el.rubricFileUpload.addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        hideError();
+
+        try {
+          showToast(`Đang đọc file đề "${file.name}"...`);
+          const content = await readDocumentFile(file);
+          el.rubricInput.value = content;
+          showToast(`Đã tải file đề từ "${file.name}"`);
+        } catch (err) {
+          showError(err?.message || "Không thể đọc file đề. Vui lòng thử file .docx, .pdf, .txt hoặc .md hợp lệ.");
+        } finally {
+          e.target.value = "";
+        }
+      });
+
+      el.loadSampleBtn.addEventListener("click", () => {
+        const preset = PRESETS[state.activePreset] || PRESETS.essay;
+        el.essayInput.value = preset.sample;
+        el.rubricInput.value = preset.rubric;
+        updateInputStats();
+        showToast(`Đã tải bài mẫu (${preset.label})`);
+      });
+
+      el.clearTextBtn.addEventListener("click", () => {
+        el.essayInput.value = "";
+        updateInputStats();
+      });
+
+      el.closeErrorBtn.addEventListener("click", hideError);
+
+      el.tabBtns.forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      el.paragraphList.addEventListener("click", (e) => {
+        const target = e.target.closest("[data-action]");
+        if (!target || !state.analysis) return;
+
+        const action = target.dataset.action;
+        const idx = Number(target.dataset.index);
+        const para = state.analysis.paragraphs.find((p) => p.index === idx);
+        if (!para) return;
+
+        if (action === "toggle-para") {
+          state.selectedParagraphIndex = state.selectedParagraphIndex === idx ? null : idx;
+          renderParagraphTab();
+        } else if (action === "copy-rewrite") {
+          e.stopPropagation();
+          copyToClipboard(para.suggestedRewrite, `Đã copy bản sửa Đoạn ${idx}!`);
+        } else if (action === "toggle-apply") {
+          e.stopPropagation();
+          state.appliedMap[idx] = !state.appliedMap[idx];
+          renderParagraphTab();
+          renderMergedTab();
+          showToast(
+            state.appliedMap[idx]
+              ? `Đã áp dụng bản sửa Đoạn ${idx} vào bản tổng hợp`
+              : `Đã khôi phục Đoạn ${idx} về bản gốc`
+          );
+        }
+      });
+
+      el.paraToggleStrip.addEventListener("click", (e) => {
+        const btn = e.target.closest('[data-action="strip-toggle"]');
+        if (!btn || !state.analysis) return;
+        const idx = Number(btn.dataset.index);
+        state.appliedMap[idx] = !state.appliedMap[idx];
+        renderParagraphTab();
+        renderMergedTab();
+      });
+
+      el.applyAllBtn.addEventListener("click", () => {
+        if (!state.analysis) return;
+        state.analysis.paragraphs.forEach((p) => {
+          state.appliedMap[p.index] = true;
+        });
+        renderParagraphTab();
+        renderMergedTab();
+        showToast("Đã áp dụng bản sửa cho tất cả các đoạn!");
+      });
+
+      el.applyRiskyBtn.addEventListener("click", () => {
+        if (!state.analysis) return;
+        state.analysis.paragraphs.forEach((p) => {
+          state.appliedMap[p.index] = p.aiRiskLevel === "High" || p.aiRiskLevel === "Medium";
+        });
+        renderParagraphTab();
+        renderMergedTab();
+        showToast("Đã áp dụng bản sửa cho các đoạn mức Cao & Trung bình!");
+      });
+
+      el.revertAllBtn.addEventListener("click", () => {
+        if (!state.analysis) return;
+        state.appliedMap = {};
+        renderParagraphTab();
+        renderMergedTab();
+        showToast("Đã khôi phục toàn bộ về văn bản gốc.");
+      });
+
+      el.mergedEditor.addEventListener("input", updateMergedStats);
+
+      el.copyMergedBtn.addEventListener("click", () => {
+        copyToClipboard(el.mergedEditor.value, "Đã copy toàn bộ văn bản chỉnh sửa!");
+      });
+
+      function downloadFile(filename) {
+        const content = el.mergedEditor.value;
+        if (!content.trim()) return;
+        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Đã tải xuống ${filename}`);
+      }
+
+      el.downloadTxtBtn.addEventListener("click", () => downloadFile("bai-viet-da-chinh-sua.txt"));
+      el.downloadMdBtn.addEventListener("click", () => downloadFile("bai-viet-da-chinh-sua.md"));
+
+      // Main Analyze Action
+      el.analyzeBtn.addEventListener("click", async () => {
+        hideError();
+
+        const apiKey = getEffectiveApiKey();
+        if (!apiKey) {
+          showError("Bạn chưa nhập Gemini API Key. Hãy nhập API Key ở thanh đầu trang để bắt đầu phân tích.");
+          el.apiKeyInput.focus();
+          return;
+        }
+
+        const paragraphs = splitParagraphs(el.essayInput.value);
+        if (!paragraphs.length) {
+          showError("Vui lòng nhập hoặc tải file bài làm trước khi bấm chấm bài.");
+          el.essayInput.focus();
+          return;
+        }
+
+        const rubric =
+          el.rubricInput.value.trim() ||
+          PRESETS[state.activePreset].rubric;
+        const maxScore = Math.max(1, Number(el.maxScoreInput.value) || 10);
+        const model = el.modelSelect.value;
+
+        state.isLoading = true;
+        el.analyzeBtn.disabled = true;
+        el.analyzeBtn.textContent = "⏳ Đang phân tích...";
+        el.emptyState.style.display = "none";
+        el.tabPanels.forEach((p) => (p.style.display = "none"));
+        el.loadingBox.classList.add("show");
+
+        try {
+          const result = await callGeminiAnalysis({
+            apiKey,
+            model,
+            paragraphs,
+            rubric,
+            maxScore,
+            presetLabel: PRESETS[state.activePreset].label
+          });
+
+          state.analysis = result;
+          state.selectedParagraphIndex = result.paragraphs[0]?.index || null;
+          state.appliedMap = {};
+          result.paragraphs.forEach((p) => {
+            state.appliedMap[p.index] = p.aiRiskLevel === "High";
+          });
+
+          state.isLoading = false;
+          renderAll();
+          showToast("Phân tích hoàn tất!");
+        } catch (err) {
+          state.isLoading = false;
+          el.loadingBox.classList.remove("show");
+          if (state.analysis) {
+            renderAll();
+          } else {
+            el.emptyState.style.display = "block";
+          }
+          showError(err?.message || "Đã xảy ra lỗi không xác định khi gọi Gemini API.");
+        } finally {
+          el.analyzeBtn.disabled = false;
+          el.analyzeBtn.textContent = "🔍 Chấm bài & Soi dấu AI";
+        }
+      });
+
+      // ==========================================
+      // 8. Init
+      // ==========================================
+      loadSavedApiKey();
+      applyPreset("essay");
+      updateInputStats();
+    })();
+  </script>
+</body>
+</html>
